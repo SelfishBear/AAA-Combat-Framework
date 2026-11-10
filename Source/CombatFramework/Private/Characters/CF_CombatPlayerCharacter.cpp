@@ -83,7 +83,8 @@ void ACF_CombatPlayerCharacter::SetupPlayerInputComponent(UInputComponent* Playe
 
 	if (UEnhancedInputComponent* EnhancedInputComponent = Cast<UEnhancedInputComponent>(PlayerInputComponent))
 	{
-		EnhancedInputComponent->BindAction(JumpAction, ETriggerEvent::Started, this, &ACharacter::Jump);
+		EnhancedInputComponent->BindAction(JumpAction, ETriggerEvent::Started, this,
+		                                   &ACF_CombatPlayerCharacter::StartJump);
 		EnhancedInputComponent->BindAction(JumpAction, ETriggerEvent::Completed, this, &ACharacter::StopJumping);
 
 		EnhancedInputComponent->BindAction(MoveAction, ETriggerEvent::Triggered, this,
@@ -161,6 +162,9 @@ void ACF_CombatPlayerCharacter::Look(const FInputActionValue& Value)
 void ACF_CombatPlayerCharacter::StartSprint()
 {
 	if (!CombatMovementComponent) return;
+	if (!CombatComponent) return;
+
+	if (CombatComponent->IsAnyMontagePlaying()) return;
 
 	CombatMovementComponent->StartSprint();
 }
@@ -170,6 +174,15 @@ void ACF_CombatPlayerCharacter::StopSprint()
 	if (!CombatMovementComponent) return;
 
 	CombatMovementComponent->StopSprint();
+}
+
+void ACF_CombatPlayerCharacter::StartJump()
+{
+	if (!CombatComponent) return;
+
+	if (CombatComponent->IsAnyMontagePlaying()) return;
+
+	Jump();
 }
 
 void ACF_CombatPlayerCharacter::TryAttack()

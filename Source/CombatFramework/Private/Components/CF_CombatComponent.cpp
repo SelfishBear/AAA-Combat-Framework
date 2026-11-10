@@ -21,24 +21,34 @@ void UCF_CombatComponent::BeginPlay()
 
 void UCF_CombatComponent::TryAttack()
 {
-	if (!IsValid(OwnerCharacter) || !CanAttack()) return;
+	if (!IsValid(OwnerCharacter)) return;
 
-	if (OwnerCharacter->GetMovementComponent()->IsFalling())
+	if (OwnerCharacter->GetMovementComponent()->IsFalling() && CanAirAttack())
 	{
-		PlayAppropriateAttack(CombatDataAsset->AirAttackMontages, CurrentAirAttackIndex);
+		PlayAppropriateAttack(CombatDataAsset->AirAttackMontages, CurrentAirAttackIndex, EAttackType::AirAttack);
 	}
-	else
+	else if (OwnerCharacter->GetMovementComponent()->IsMovingOnGround() && CanAttack())
 	{
-		PlayAppropriateAttack(CombatDataAsset->GroundAttackMontages, CurrentGroundAttackIndex);
+		PlayAppropriateAttack(CombatDataAsset->GroundAttackMontages, CurrentGroundAttackIndex,
+		                      EAttackType::GroundAttack);
 	}
 }
 
-void UCF_CombatComponent::PlayAppropriateAttack(const TArray<UAnimMontage*>& AttackMontages, int32& AttackIndex)
+void UCF_CombatComponent::PlayAppropriateAttack(const TArray<UAnimMontage*>& AttackMontages, int32& AttackIndex,
+                                                EAttackType AttackType)
 {
 	if (!IsValid(CombatDataAsset) || !AttackMontages.IsValidIndex(AttackIndex) || !IsValid(AttackMontages[AttackIndex]))
 		return;
 
-	bCanAttack = false;
+	switch (AttackType)
+	{
+	case EAttackType::GroundAttack:
+		bCanAttack = false;
+		break;
+	case EAttackType::AirAttack:
+		bCanAirAttack = false;
+		break;
+	}
 
 	OwnerCharacter->PlayAnimMontage(AttackMontages[AttackIndex]);
 	SubscribeAttackMontageEnded(AttackMontages[AttackIndex], AttackIndex);
@@ -59,7 +69,20 @@ void UCF_CombatComponent::HandleOwnerLanded()
 		}
 	}
 
+	bCanAirAttack = true;
 	ResetAttackAbility();
+}
+
+bool UCF_CombatComponent::IsAnyMontagePlaying() const
+{
+	if (!IsValid(OwnerCharacter)) return false;
+
+	if (UAnimInstance* AnimInstance = OwnerCharacter->GetMesh()->GetAnimInstance())
+	{
+		return AnimInstance->IsAnyMontagePlaying();
+	}
+
+	return false;
 }
 
 void UCF_CombatComponent::SetChainStatus(bool bChainStatus)

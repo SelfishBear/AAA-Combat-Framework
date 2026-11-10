@@ -76,5 +76,7 @@ private:
 	void StartSprint();
 	void StopSprint();
 	
+	void StartJump();
+	
 	void TryAttack();
 };
