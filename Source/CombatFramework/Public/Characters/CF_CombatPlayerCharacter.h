@@ -6,11 +6,11 @@
 #include "CF_BaseCharacter.h"
 #include "CF_CombatPlayerCharacter.generated.h"
 
-class UCF_CombatComponent;
-struct FInputActionValue;
-class UCF_CombatCharacterMovementComponent;
 DECLARE_LOG_CATEGORY_EXTERN(LogCombatCharacter, Log, All);
 
+struct FInputActionValue;
+class UCF_CombatComponent;
+class UCF_CombatCharacterMovementComponent;
 class UInputAction;
 class UInputMappingContext;
 class UCameraComponent;
@@ -23,7 +23,7 @@ class COMBATFRAMEWORK_API ACF_CombatPlayerCharacter : public ACF_BaseCharacter
 
 public:
 	ACF_CombatPlayerCharacter(const FObjectInitializer& ObjectInitializer);
-	
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Combat")
 	TObjectPtr<UCF_CombatComponent> CombatComponent;
 
@@ -35,7 +35,7 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
 	TObjectPtr<UInputMappingContext> PlayerMappingContext;
-	
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
 	TObjectPtr<UInputAction> MoveAction;
 
@@ -44,13 +44,13 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
 	TObjectPtr<UInputAction> JumpAction;
-	
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
 	TObjectPtr<UInputAction> SprintAction;
-	
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
 	TObjectPtr<UInputAction> AttackAction;
-	
+
 	FORCEINLINE UCF_CombatComponent* GetCombatComponent() const { return CombatComponent; }
 
 protected:
@@ -64,19 +64,19 @@ protected:
 private:
 	UPROPERTY()
 	UCF_CombatCharacterMovementComponent* CombatMovementComponent;
-	
+
 	void CacheMovementComponent();
-	
+
 	void BindMappingContext();
 	void UnbindMappingContext();
-	
+
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);
-	
+
 	void StartSprint();
 	void StopSprint();
-	
+
 	void StartJump();
-	
+
 	void TryAttack();
 };

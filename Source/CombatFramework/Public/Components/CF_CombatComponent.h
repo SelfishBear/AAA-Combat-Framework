@@ -13,9 +13,31 @@ enum class EAttackType : uint8
 	AirAttack UMETA(DisplayName = "Air Attack")
 };
 
+USTRUCT(Blueprintable, BlueprintType)
+struct FAttackInfo
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Combat")
+	EAttackType AttackType;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Combat")
+	float DamageAmount;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Combat")
+	FName StartSocketName;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Combat")
+	FName EndSocketName;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Combat")
+	float AttackRadius;
+};
+
 class UCF_CombatDataAsset;
 class UAnimMontage;
 class ACF_CombatPlayerCharacter;
+class APawn;
 
 UCLASS(ClassGroup=(Custom), meta=(BlueprintSpawnableComponent))
 class COMBATFRAMEWORK_API UCF_CombatComponent : public UActorComponent
@@ -30,20 +52,25 @@ public:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Combat")
 	bool bCanAttack = true;
-	
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Combat")
 	bool bCanAirAttack = true;
 
 	void TryAttack();
-	
+
 	void HandleOwnerLanded();
 
 	bool IsAnyMontagePlaying() const;
-	
+	bool IsAnyCombatMontagePlaying() const;
+
 	void SetChainStatus(bool bChainStatus);
 
-	bool CanAttack() const { return bCanAttack; }
+	void DetectHit(FAttackInfo AttackInfo);
 	
+	void ResetDetectedPawns();
+
+	bool CanAttack() const { return bCanAttack; }
+
 	bool CanAirAttack() const { return bCanAirAttack; }
 
 protected:
@@ -51,16 +78,22 @@ protected:
 
 private:
 	UPROPERTY()
-	ACF_CombatPlayerCharacter* OwnerCharacter;
+	TObjectPtr<ACF_CombatPlayerCharacter> OwnerCharacter;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<APawn>> HitPawns;
 
 	int32 CurrentGroundAttackIndex = 0;
 	int32 CurrentAirAttackIndex = 0;
 
 	void GetOwnerCharacter();
-	
-	void SubscribeAttackMontageEnded(UAnimMontage* AttackMontage, int32 AttackIndex);
+
+	void SubscribeAttackMontageEnded(UAnimMontage* AttackMontage);
 	void OnAttackMontageEnded(UAnimMontage* Montage, bool bInterrupted);
 
-	void PlayAppropriateAttack(const TArray<UAnimMontage*>& AttackMontages, int32& AttackIndex, EAttackType AttackType);
-	void ResetAttackAbility();
+	bool CanStartAttack(EAttackType AttackType) const;
+	bool TryStartAttack(EAttackType AttackType);
+	void ResetComboProgress();
+	
+	void RequestCombatRotation();
 };
