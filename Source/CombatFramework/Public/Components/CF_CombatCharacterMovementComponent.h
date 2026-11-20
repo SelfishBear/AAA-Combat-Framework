@@ -37,6 +37,9 @@ struct FMovementSettings
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Movement", meta=(ClampMin="0.0"))
 	float FightForwardPushDuration = 0.18f;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Movement")
+	float AttackRotationRate = 2000.0f;
 };
 
 UCLASS(ClassGroup=(Custom), meta=(BlueprintSpawnableComponent))

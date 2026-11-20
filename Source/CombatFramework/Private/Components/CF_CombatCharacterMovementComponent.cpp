@@ -34,13 +34,13 @@ void UCF_CombatCharacterMovementComponent::PhysicsRotation(float DeltaTime)
 		Super::PhysicsRotation(DeltaTime);
 		return;
 	}
-
+	
 	const FRotator CurrentRotation = UpdatedComponent->GetComponentRotation();
 	const float NewYaw = FMath::FixedTurn(CurrentRotation.Yaw, CombatTargetRotation.Yaw,
-	                                      FMath::Max(RotationRate.Yaw, 0.0f) * DeltaTime);
+	                                      FMath::Max(MovementSettings.AttackRotationRate, 0.0f) * DeltaTime);
 	const FRotator NewRotation(0.0f, NewYaw, 0.0f);
 	MoveUpdatedComponent(FVector::ZeroVector, NewRotation, true);
-
+	
 	if (FMath::Abs(FMath::FindDeltaAngleDegrees(NewYaw, CombatTargetRotation.Yaw)) <= 0.1f)
 	{
 		bHasCombatFacingTarget = false;
@@ -79,6 +79,7 @@ bool UCF_CombatCharacterMovementComponent::IsInFight()
 	{
 		if (CurrentMovementState != EMovementState::Fighting)
 		{
+			bOrientRotationToMovement = false;
 			SetMovementState(EMovementState::Fighting);
 			Velocity = FVector::ZeroVector;
 			StopMovementImmediately();
@@ -86,7 +87,12 @@ bool UCF_CombatCharacterMovementComponent::IsInFight()
 		return true;
 	}
 
-	SetMovementState(EMovementState::Walking);
+	bOrientRotationToMovement = true;
+	if (CurrentMovementState == EMovementState::Fighting)
+	{
+		SetMovementState(EMovementState::Walking);
+	}
+
 	return false;
 }
 

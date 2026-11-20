@@ -7,9 +7,12 @@
 #include "Characters/CF_CombatPlayerCharacter.h"
 #include "Components/CF_CombatCharacterMovementComponent.h"
 #include "DrawDebugHelpers.h"
+#include "Characters/CF_CombatEnemyCharacter.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PawnMovementComponent.h"
 #include "GameFramework/Pawn.h"
+#include "Interfaces/CF_Damageable.h"
+#include "Utils/CF_UtilsBlueprintLibrary.h"
 
 UCF_CombatComponent::UCF_CombatComponent()
 {
@@ -53,12 +56,19 @@ void UCF_CombatComponent::DetectHit(FAttackInfo AttackInfo)
 	if (!World->SweepMultiByChannel(HitResults, Start, End, FQuat::Identity, ECC_Pawn, AttackShape, QueryParams))
 		return;
 
+	TArray<APawn*> NewlyDetectedPawns;
 	for (const FHitResult& HitResult : HitResults)
 	{
 		APawn* HitPawn = Cast<APawn>(HitResult.GetActor());
 		if (!IsValid(HitPawn) || HitPawn == OwnerCharacter || HitPawns.Contains(HitPawn)) continue;
 
 		HitPawns.Add(HitPawn);
+		NewlyDetectedPawns.Add(HitPawn);
+	}
+
+	if (!NewlyDetectedPawns.IsEmpty())
+	{
+		HandleDetectedPawns(NewlyDetectedPawns, AttackInfo);
 	}
 }
 
@@ -173,6 +183,25 @@ void UCF_CombatComponent::HandleOwnerLanded()
 	bCanAirAttack = true;
 	bCanAttack = true;
 	ResetComboProgress();
+}
+
+void UCF_CombatComponent::HandleDetectedPawns(const TArray<APawn*>& NewlyDetectedPawns, const FAttackInfo& AttackInfo)
+{
+	for (APawn* HitPawn : NewlyDetectedPawns)
+	{
+		if (!IsValid(HitPawn)) continue;
+		
+		ACF_CombatEnemyCharacter* EnemyCharacter = Cast<ACF_CombatEnemyCharacter>(HitPawn);
+		if (!IsValid(EnemyCharacter)) continue;
+		
+		if (EnemyCharacter->Implements<UCF_Damageable>())
+		{
+			if (ICF_Damageable* DamageableInterface = Cast<ICF_Damageable>(EnemyCharacter))
+			{
+				DamageableInterface->TakeDamage(AttackInfo.DamageAmount, OwnerCharacter);
+			}
+		}
+	}
 }
 
 bool UCF_CombatComponent::IsAnyMontagePlaying() const

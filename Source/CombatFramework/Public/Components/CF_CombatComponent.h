@@ -57,21 +57,20 @@ public:
 	bool bCanAirAttack = true;
 
 	void TryAttack();
-
-	void HandleOwnerLanded();
-
+	
 	bool IsAnyMontagePlaying() const;
+	
 	bool IsAnyCombatMontagePlaying() const;
-
-	void SetChainStatus(bool bChainStatus);
-
-	void DetectHit(FAttackInfo AttackInfo);
 	
 	void ResetDetectedPawns();
 
 	bool CanAttack() const { return bCanAttack; }
 
 	bool CanAirAttack() const { return bCanAirAttack; }
+	
+	void DetectHit(FAttackInfo AttackInfo);
+	void SetChainStatus(bool bChainStatus);
+	void HandleOwnerLanded();
 
 protected:
 	virtual void BeginPlay() override;
@@ -94,6 +93,9 @@ private:
 	bool CanStartAttack(EAttackType AttackType) const;
 	bool TryStartAttack(EAttackType AttackType);
 	void ResetComboProgress();
-	
+
 	void RequestCombatRotation();
+
+	
+	void HandleDetectedPawns(const TArray<APawn*>& NewlyDetectedPawns, const FAttackInfo& AttackInfo);
 };
