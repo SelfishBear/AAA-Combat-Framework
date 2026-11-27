@@ -6,6 +6,7 @@
 #include "CF_BaseCharacter.h"
 #include "CF_CombatPlayerCharacter.generated.h"
 
+class UCF_DynamicCameraComponent;
 DECLARE_LOG_CATEGORY_EXTERN(LogCombatCharacter, Log, All);
 
 struct FInputActionValue;
@@ -26,7 +27,10 @@ public:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Combat")
 	TObjectPtr<UCF_CombatComponent> CombatComponent;
-
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Camera")
+	TObjectPtr<UCF_DynamicCameraComponent> DynamicCameraComponent;
+	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	TObjectPtr<USpringArmComponent> CameraBoom;
 
@@ -50,8 +54,13 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
 	TObjectPtr<UInputAction> AttackAction;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
+	TObjectPtr<UInputAction> CameraModeAction;
 
 	FORCEINLINE UCF_CombatComponent* GetCombatComponent() const { return CombatComponent; }
+
+	FORCEINLINE UCameraComponent* GetCameraComponent() const { return FollowCamera; }
 
 protected:
 	virtual void Landed(const FHitResult& Hit) override;
@@ -79,4 +88,6 @@ private:
 	void StartJump();
 
 	void TryAttack();
+	
+	void TrySwitchCameraMode();
 };

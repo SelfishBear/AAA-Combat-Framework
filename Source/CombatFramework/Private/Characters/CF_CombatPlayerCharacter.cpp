@@ -9,6 +9,7 @@
 #include "CombatFramework/Public/Components/CF_CombatCharacterMovementComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/CF_CombatComponent.h"
+#include "Components/CF_DynamicCameraComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 
@@ -48,6 +49,7 @@ ACF_CombatPlayerCharacter::ACF_CombatPlayerCharacter(const FObjectInitializer& O
 	FollowCamera->bUsePawnControlRotation = false;
 
 	CombatComponent = CreateDefaultSubobject<UCF_CombatComponent>(TEXT("CombatComponent"));
+	DynamicCameraComponent = CreateDefaultSubobject<UCF_DynamicCameraComponent>(TEXT("Dynamic Camera Component"));
 }
 
 void ACF_CombatPlayerCharacter::PostInitializeComponents()
@@ -100,6 +102,9 @@ void ACF_CombatPlayerCharacter::SetupPlayerInputComponent(UInputComponent* Playe
 
 		EnhancedInputComponent->BindAction(AttackAction, ETriggerEvent::Started, this,
 		                                   &ACF_CombatPlayerCharacter::TryAttack);
+
+		EnhancedInputComponent->BindAction(CameraModeAction, ETriggerEvent::Started, this,
+		                                   &ACF_CombatPlayerCharacter::TrySwitchCameraMode);
 	}
 	else
 	{
@@ -190,4 +195,11 @@ void ACF_CombatPlayerCharacter::TryAttack()
 	if (!CombatComponent) return;
 
 	CombatComponent->TryAttack();
+}
+
+void ACF_CombatPlayerCharacter::TrySwitchCameraMode()
+{
+	if (!DynamicCameraComponent) return;
+
+	DynamicCameraComponent->SwitchCameraMode();
 }
