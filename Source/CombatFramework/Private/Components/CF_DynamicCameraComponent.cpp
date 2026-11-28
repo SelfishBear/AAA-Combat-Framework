@@ -5,6 +5,8 @@
 
 #include "Characters/CF_CombatEnemyCharacter.h"
 #include "Characters/CF_CombatPlayerCharacter.h"
+#include "Components/CF_CombatCharacterMovementComponent.h"
+#include "Components/CF_CombatComponent.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -33,6 +35,8 @@ void UCF_DynamicCameraComponent::CacheData()
 {
 	CacheOwnerCharacter();
 	CacheCharacterCamera();
+	CacheCharacterMovement();
+	CacheCombatComponent();
 }
 
 void UCF_DynamicCameraComponent::CacheOwnerCharacter()
@@ -48,6 +52,26 @@ void UCF_DynamicCameraComponent::CacheCharacterCamera()
 	if (!IsValid(OwnerCharacter)) return;
 
 	MainCamera = OwnerCharacter->GetCameraComponent();
+}
+
+void UCF_DynamicCameraComponent::CacheCharacterMovement()
+{
+	if (!IsValid(OwnerCharacter)) return;
+
+	UCF_CombatCharacterMovementComponent* CombatCharacterMovementComponent = OwnerCharacter->GetCombatMovementComponent();
+	if (!IsValid(CombatCharacterMovementComponent)) return;
+
+	MovementComponent = CombatCharacterMovementComponent;
+}
+
+void UCF_DynamicCameraComponent::CacheCombatComponent()
+{
+	if (!IsValid(OwnerCharacter)) return;
+
+	UCF_CombatComponent* CombatComponent = OwnerCharacter->GetCombatComponent();
+	if (!IsValid(CombatComponent)) return;
+	
+	CharacterCombatComponent = CombatComponent;
 }
 
 void UCF_DynamicCameraComponent::SwitchCameraMode()
@@ -96,11 +120,15 @@ void UCF_DynamicCameraComponent::LockCamera()
 {
 	if (!IsValid(OwnerCharacter) || !TryFindTargetToLockOn()) return;
 	CurrentCameraState = ECameraState::Locked;
+	MovementComponent->SetCanLook(false);
+	MovementComponent->SetHasTarget(true, CurrentTarget);
 }
 
 void UCF_DynamicCameraComponent::UnlockCamera()
 {
 	CurrentCameraState = ECameraState::Free;
+	MovementComponent->SetCanLook(true);
+	MovementComponent->SetHasTarget(false, nullptr);
 }
 
 void UCF_DynamicCameraComponent::PerformCameraLock()
@@ -109,14 +137,17 @@ void UCF_DynamicCameraComponent::PerformCameraLock()
 
 	UWorld* World = GetWorld();
 	if (!World) return;
-	
+
 	APlayerController* PlayerController = World->GetFirstPlayerController();
 	if (!IsValid(PlayerController)) return;
 
 	const FRotator CurrentControlRotation = PlayerController->GetControlRotation();
-	const FRotator LookAtRotation = UKismetMathLibrary::FindLookAtRotation(
+	FRotator LookAtRotation = UKismetMathLibrary::FindLookAtRotation(
 		OwnerCharacter->GetActorLocation(),
 		CurrentTarget->GetActorLocation());
+	
+	LookAtRotation.Pitch = 0.0f;
+	
 	const FRotator InterpolatedRotation = FMath::RInterpTo(
 		CurrentControlRotation,
 		LookAtRotation,
@@ -124,6 +155,7 @@ void UCF_DynamicCameraComponent::PerformCameraLock()
 		CameraLockSpeed);
 
 	FRotator NewControlRotation = CurrentControlRotation;
+	NewControlRotation.Pitch = InterpolatedRotation.Pitch;
 	NewControlRotation.Yaw = InterpolatedRotation.Yaw;
 	PlayerController->SetControlRotation(NewControlRotation);
 }

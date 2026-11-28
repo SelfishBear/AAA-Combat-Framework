@@ -6,6 +6,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "CF_CombatCharacterMovementComponent.generated.h"
 
+class ACF_CombatEnemyCharacter;
 class UCF_CombatComponent;
 class ACF_CombatPlayerCharacter;
 struct FInputActionValue;
@@ -28,7 +29,7 @@ struct FMovementSettings
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Movement")
 	float SprintSpeed = 600.0f;
-	
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Movement")
 	float FightSpeed = 0.0f;
 
@@ -37,7 +38,7 @@ struct FMovementSettings
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Movement", meta=(ClampMin="0.0"))
 	float FightForwardPushDuration = 0.18f;
-	
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Movement")
 	float AttackRotationRate = 2000.0f;
 };
@@ -56,18 +57,29 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Movement")
 	EMovementState CurrentMovementState = EMovementState::Walking;
 	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Targeting")
+	float RotationInterpSpeed = 3.0f;
+
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Movement")
 	bool IsInFight();
-	
+
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);
 
 	void StartSprint();
 	void StopSprint();
-	
+
 	void SetMovementState(EMovementState NewMovementState);
 	void RequestCombatFacingDirection(const FVector& Direction);
 	void RequestCharacterCombatForwardPush(const FVector& Direction);
+
+	bool GetCanLook() const { return bCanLook; }
+
+	void SetCanLook(bool NewCanLook) { bCanLook = NewCanLook; }
+	
+	bool GetHasTarget() const { return bHasTarget; }
+	
+	void SetHasTarget(bool NewTarget, AActor* Target); 
 
 protected:
 	virtual void BeginPlay() override;
@@ -75,19 +87,26 @@ protected:
 	                           FActorComponentTickFunction* ThisTickFunction) override;
 	virtual void PhysicsRotation(float DeltaTime) override;
 	
+	void PerformCombatRotationToTarget();
+
 private:
 	UPROPERTY()
 	TObjectPtr<ACF_CombatPlayerCharacter> CombatPlayerCharacter;
-	
+
 	UPROPERTY()
 	TObjectPtr<UCF_CombatComponent> CombatComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Targeting", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<AActor> CurrentTarget;
 	
 	FRotator CombatTargetRotation = FRotator::ZeroRotator;
 	bool bHasCombatFacingTarget = false;
-	
+
+	bool bCanLook = true;
+
+	bool bHasTarget = false;
+
 	void CacheData();
-	
 	void CacheCharacter();
 	void CacheCombatComponent();
-	
 };

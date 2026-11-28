@@ -7,6 +7,7 @@
 #include "Components/CF_CombatComponent.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/RootMotionSource.h"
+#include "Kismet/KismetMathLibrary.h"
 
 UCF_CombatCharacterMovementComponent::UCF_CombatCharacterMovementComponent()
 {
@@ -23,8 +24,8 @@ void UCF_CombatCharacterMovementComponent::TickComponent(float DeltaTime, ELevel
                                                          FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
-
 	IsInFight();
+	PerformCombatRotationToTarget();
 }
 
 void UCF_CombatCharacterMovementComponent::PhysicsRotation(float DeltaTime)
@@ -34,17 +35,39 @@ void UCF_CombatCharacterMovementComponent::PhysicsRotation(float DeltaTime)
 		Super::PhysicsRotation(DeltaTime);
 		return;
 	}
-	
+
 	const FRotator CurrentRotation = UpdatedComponent->GetComponentRotation();
 	const float NewYaw = FMath::FixedTurn(CurrentRotation.Yaw, CombatTargetRotation.Yaw,
 	                                      FMath::Max(MovementSettings.AttackRotationRate, 0.0f) * DeltaTime);
 	const FRotator NewRotation(0.0f, NewYaw, 0.0f);
 	MoveUpdatedComponent(FVector::ZeroVector, NewRotation, true);
-	
+
 	if (FMath::Abs(FMath::FindDeltaAngleDegrees(NewYaw, CombatTargetRotation.Yaw)) <= 0.1f)
 	{
 		bHasCombatFacingTarget = false;
 	}
+}
+
+void UCF_CombatCharacterMovementComponent::PerformCombatRotationToTarget()
+{
+	UWorld* World = GetWorld();
+	if (!IsValid(CurrentTarget) || !GetHasTarget() || !IsValid(World)) return;
+
+	FVector PlayerLocation = CombatPlayerCharacter->GetActorLocation();
+	FVector TargetLocation = CurrentTarget->GetActorLocation();
+
+	FVector Direction = TargetLocation - PlayerLocation;
+	Direction.Z = 0.0f;
+
+	const FRotator TargetRotation = UKismetMathLibrary::MakeRotFromX(Direction);
+	const FRotator NewRotation = FMath::RInterpTo(
+		CombatPlayerCharacter->GetActorRotation(),
+		TargetRotation,
+		World->GetDeltaSeconds(),
+		RotationInterpSpeed
+	);
+
+	CombatPlayerCharacter->SetActorRotation(NewRotation);
 }
 
 void UCF_CombatCharacterMovementComponent::CacheData()
@@ -101,7 +124,7 @@ void UCF_CombatCharacterMovementComponent::Move(const FInputActionValue& Value)
 	FVector2D MovementVector = Value.Get<FVector2D>();
 
 	if (!GetController()) return;
-	
+
 	const FRotator ControlRotation = GetController()->GetControlRotation();
 	const FRotator YawRotation(0, ControlRotation.Yaw, 0);
 
@@ -114,6 +137,8 @@ void UCF_CombatCharacterMovementComponent::Move(const FInputActionValue& Value)
 
 void UCF_CombatCharacterMovementComponent::Look(const FInputActionValue& Value)
 {
+	if (!GetCanLook()) return;
+
 	FVector2D LookVector = Value.Get<FVector2D>();
 
 	if (!GetController()) return;
@@ -188,4 +213,10 @@ void UCF_CombatCharacterMovementComponent::SetMovementState(EMovementState NewMo
 	default:
 		break;
 	}
+}
+
+void UCF_CombatCharacterMovementComponent::SetHasTarget(bool NewTarget, AActor* Target)
+{
+	bHasTarget = NewTarget;
+	CurrentTarget = Target;
 }

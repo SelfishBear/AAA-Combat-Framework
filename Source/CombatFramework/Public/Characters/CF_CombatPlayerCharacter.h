@@ -61,6 +61,8 @@ public:
 	FORCEINLINE UCF_CombatComponent* GetCombatComponent() const { return CombatComponent; }
 
 	FORCEINLINE UCameraComponent* GetCameraComponent() const { return FollowCamera; }
+	
+	FORCEINLINE UCF_CombatCharacterMovementComponent* GetCombatMovementComponent() const { return CombatMovementComponent; }
 
 protected:
 	virtual void Landed(const FHitResult& Hit) override;
@@ -72,7 +74,7 @@ protected:
 
 private:
 	UPROPERTY()
-	UCF_CombatCharacterMovementComponent* CombatMovementComponent;
+	TObjectPtr<UCF_CombatCharacterMovementComponent> CombatMovementComponent;
 
 	void CacheMovementComponent();
 

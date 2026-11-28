@@ -7,6 +7,9 @@
 #include "CF_DynamicCameraComponent.generated.h"
 
 
+class UCF_CombatComponent;
+class UCF_CombatCharacterMovementComponent;
+
 UENUM(Blueprintable, BlueprintType)
 enum class ECameraState : uint8
 {
@@ -57,8 +60,16 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<ACF_CombatPlayerCharacter> OwnerCharacter;
-
+	
+	UPROPERTY()
+	TObjectPtr<UCF_CombatCharacterMovementComponent> MovementComponent;
+	
+	UPROPERTY()
+	TObjectPtr<UCF_CombatComponent> CharacterCombatComponent;
+	
 	void CacheData();
 	void CacheOwnerCharacter();
 	void CacheCharacterCamera();
+	void CacheCharacterMovement();
+	void CacheCombatComponent();
 };
