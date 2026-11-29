@@ -149,6 +149,8 @@ bool UCF_CombatComponent::TryStartAttack(EAttackType AttackType)
 	const float MontageDuration = OwnerCharacter->PlayAnimMontage(AttackMontage);
 	if (MontageDuration <= 0.0f) return false;
 
+	OnCombatMontageStateChanged.Broadcast(true);
+
 	RequestCombatRotation();
 
 	switch (AttackType)
@@ -216,7 +218,7 @@ bool UCF_CombatComponent::IsAnyMontagePlaying() const
 	return false;
 }
 
-bool UCF_CombatComponent::IsAnyCombatMontagePlaying() const
+bool UCF_CombatComponent::IsAnyCombatMontagePlaying(const UAnimMontage* MontageToIgnore) const
 {
 	if (!IsValid(OwnerCharacter) || !IsValid(CombatDataAsset)) return false;
 
@@ -226,11 +228,11 @@ bool UCF_CombatComponent::IsAnyCombatMontagePlaying() const
 	UAnimInstance* AnimInstance = CharacterMesh->GetAnimInstance();
 	if (!IsValid(AnimInstance)) return false;
 
-	const auto IsAnyMontagePlaying = [AnimInstance](const TArray<UAnimMontage*>& Montages)
+	const auto IsAnyMontagePlaying = [AnimInstance, MontageToIgnore](const TArray<UAnimMontage*>& Montages)
 	{
 		for (const UAnimMontage* Montage : Montages)
 		{
-			if (IsValid(Montage) && AnimInstance->Montage_IsPlaying(Montage))
+			if (IsValid(Montage) && Montage != MontageToIgnore && AnimInstance->Montage_IsPlaying(Montage))
 			{
 				return true;
 			}
@@ -260,6 +262,8 @@ void UCF_CombatComponent::SubscribeAttackMontageEnded(UAnimMontage* AttackMontag
 
 void UCF_CombatComponent::OnAttackMontageEnded(UAnimMontage* Montage, bool bInterrupted)
 {
+	const bool bCombatMontageStillPlaying = IsAnyCombatMontagePlaying(Montage);
+	OnCombatMontageStateChanged.Broadcast(bCombatMontageStillPlaying);
 	if (bInterrupted) return;
 
 	UE_LOG(LogTemp, Warning, TEXT("Attack montage ended"));

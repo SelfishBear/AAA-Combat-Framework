@@ -22,11 +22,8 @@ void UCF_CombatForwardPushNotify::Notify(USkeletalMeshComponent* MeshComp, UAnim
 	if (UCF_CombatCharacterMovementComponent* MovementComponent =
 		Cast<UCF_CombatCharacterMovementComponent>(OwnerCharacter->GetCharacterMovement()))
 	{
-		FVector AttackDirection = OwnerCharacter->GetLastMovementInputVector();
-		if (AttackDirection.IsNearlyZero())
-		{
-			AttackDirection = OwnerCharacter->GetActorForwardVector();
-		}
+		FVector AttackDirection = OwnerCharacter->GetActorForwardVector();
+
 		MovementComponent->RequestCharacterCombatForwardPush(AttackDirection);
 	}
 }

@@ -39,6 +39,8 @@ class UAnimMontage;
 class ACF_CombatPlayerCharacter;
 class APawn;
 
+DECLARE_MULTICAST_DELEGATE_OneParam(FCombatMontageStateChanged, bool);
+
 UCLASS(ClassGroup=(Custom), meta=(BlueprintSpawnableComponent))
 class COMBATFRAMEWORK_API UCF_CombatComponent : public UActorComponent
 {
@@ -60,7 +62,9 @@ public:
 	
 	bool IsAnyMontagePlaying() const;
 	
-	bool IsAnyCombatMontagePlaying() const;
+	bool IsAnyCombatMontagePlaying(const UAnimMontage* MontageToIgnore = nullptr) const;
+
+	FCombatMontageStateChanged OnCombatMontageStateChanged;
 	
 	void ResetDetectedPawns();
 

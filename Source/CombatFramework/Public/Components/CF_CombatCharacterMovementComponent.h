@@ -56,38 +56,44 @@ public:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Movement")
 	EMovementState CurrentMovementState = EMovementState::Walking;
-	
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Targeting")
 	float RotationInterpSpeed = 3.0f;
 
-	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Movement")
-	bool IsInFight();
+	UFUNCTION(BlueprintCallable, BlueprintPure)
+	bool GetIsInCombat() const { return bIsInCombat; }
 
 	void Move(const FInputActionValue& Value);
+
 	void Look(const FInputActionValue& Value);
-
+	
 	void StartSprint();
+
 	void StopSprint();
-
+	
 	void SetMovementState(EMovementState NewMovementState);
+
 	void RequestCombatFacingDirection(const FVector& Direction);
+
 	void RequestCharacterCombatForwardPush(const FVector& Direction);
-
+	
 	bool GetCanLook() const { return bCanLook; }
-
+	
 	void SetCanLook(bool NewCanLook) { bCanLook = NewCanLook; }
 	
 	bool GetHasTarget() const { return bHasTarget; }
 	
-	void SetHasTarget(bool NewTarget, AActor* Target); 
+	void SetHasTarget(bool NewTarget, AActor* Target);
 
 protected:
 	virtual void BeginPlay() override;
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType,
 	                           FActorComponentTickFunction* ThisTickFunction) override;
 	virtual void PhysicsRotation(float DeltaTime) override;
-	
+
 	void PerformCombatRotationToTarget();
+	void HandleCombatMontageStateChanged(bool IsInCombat);
+	void SubscribeCombatStateChanged();
 
 private:
 	UPROPERTY()
@@ -98,13 +104,15 @@ private:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Targeting", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<AActor> CurrentTarget;
-	
+
 	FRotator CombatTargetRotation = FRotator::ZeroRotator;
 	bool bHasCombatFacingTarget = false;
 
 	bool bCanLook = true;
 
 	bool bHasTarget = false;
+
+	bool bIsInCombat = false;
 
 	void CacheData();
 	void CacheCharacter();

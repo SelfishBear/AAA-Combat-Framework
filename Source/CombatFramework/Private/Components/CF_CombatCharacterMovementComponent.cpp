@@ -18,13 +18,13 @@ void UCF_CombatCharacterMovementComponent::BeginPlay()
 {
 	Super::BeginPlay();
 	CacheData();
+	SubscribeCombatStateChanged();
 }
 
 void UCF_CombatCharacterMovementComponent::TickComponent(float DeltaTime, ELevelTick TickType,
                                                          FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
-	IsInFight();
 	PerformCombatRotationToTarget();
 }
 
@@ -45,6 +45,16 @@ void UCF_CombatCharacterMovementComponent::PhysicsRotation(float DeltaTime)
 	if (FMath::Abs(FMath::FindDeltaAngleDegrees(NewYaw, CombatTargetRotation.Yaw)) <= 0.1f)
 	{
 		bHasCombatFacingTarget = false;
+	}
+}
+
+void UCF_CombatCharacterMovementComponent::SubscribeCombatStateChanged()
+{
+	if (IsValid(CombatComponent))
+	{
+		CombatComponent->OnCombatMontageStateChanged.AddUObject(
+			this, &UCF_CombatCharacterMovementComponent::HandleCombatMontageStateChanged);
+		HandleCombatMontageStateChanged(CombatComponent->IsAnyCombatMontagePlaying());
 	}
 }
 
@@ -94,29 +104,27 @@ void UCF_CombatCharacterMovementComponent::CacheCombatComponent()
 	CombatComponent = CombatComp;
 }
 
-bool UCF_CombatCharacterMovementComponent::IsInFight()
+void UCF_CombatCharacterMovementComponent::HandleCombatMontageStateChanged(bool IsInCombat)
 {
-	if (!IsValid(CombatComponent)) return false;
-
-	if (CombatComponent->IsAnyCombatMontagePlaying())
+	if (IsInCombat)
 	{
 		if (CurrentMovementState != EMovementState::Fighting)
 		{
+			bIsInCombat = true;
 			bOrientRotationToMovement = false;
 			SetMovementState(EMovementState::Fighting);
 			Velocity = FVector::ZeroVector;
 			StopMovementImmediately();
 		}
-		return true;
+		return;
 	}
 
 	bOrientRotationToMovement = true;
+	bIsInCombat = false;
 	if (CurrentMovementState == EMovementState::Fighting)
 	{
 		SetMovementState(EMovementState::Walking);
 	}
-
-	return false;
 }
 
 void UCF_CombatCharacterMovementComponent::Move(const FInputActionValue& Value)
